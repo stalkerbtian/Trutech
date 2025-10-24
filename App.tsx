@@ -1,5 +1,4 @@
-
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import Header from './components/Header';
 import FlowDiagram from './components/FlowDiagram';
 import FeatureCard from './components/FeatureCard';
@@ -8,12 +7,30 @@ import LinkGenerator from './components/LinkGenerator';
 import StrategyTable from './components/StrategyTable';
 import { NurtureIcon, QualifyIcon, RedirectIcon, TrackIcon, WelcomeIcon } from './components/IconComponents';
 import { trackEvent } from './utils/analytics';
+import BotConfiguration from './components/BotConfiguration';
+import BotSimulator from './components/BotSimulator';
 
 const App: React.FC = () => {
+  const [apiKey, setApiKey] = useState<string | null>(null);
 
   useEffect(() => {
     trackEvent('page_view');
+    // Initialize API key from localStorage on component mount
+    const storedKey = localStorage.getItem('telegramApiKey');
+    if (storedKey) {
+      setApiKey(storedKey);
+    }
   }, []);
+
+  const handleSetApiKey = (key: string | null) => {
+    setApiKey(key);
+    if (key) {
+      localStorage.setItem('telegramApiKey', key);
+    } else {
+      localStorage.removeItem('telegramApiKey');
+    }
+  };
+
 
   const welcomeFlowCode = `
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -58,6 +75,15 @@ await update.callback_query.message.reply_text(
           <FlowDiagram />
         </section>
 
+        <section className="mb-16">
+          <h2 className="text-3xl font-bold text-center text-neutral-900 mb-4">Connect Your Bot</h2>
+          <p className="text-center text-neutral-700 max-w-3xl mx-auto mb-8">
+            Enter your Telegram Bot API token to activate the interactive simulator and see your funnel in action. Your key is stored only in your browser.
+          </p>
+          <BotConfiguration apiKey={apiKey} setApiKey={handleSetApiKey} />
+        </section>
+
+
         <section>
           <h2 className="text-3xl font-bold text-center text-neutral-900 mb-8">Key Bot Features</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -65,7 +91,7 @@ await update.callback_query.message.reply_text(
             <div className="lg:col-span-3">
               <FeatureCard icon={<WelcomeIcon />} title="1. Platform-Specific Welcome Flows">
                 <p className="mb-4">Tailor your opening message based on where the user came from. Use deep links to detect the source and provide a personalized experience that boosts engagement.</p>
-                <LinkGenerator type="telegram" />
+                <BotSimulator apiKey={apiKey} />
                 <h4 className="font-semibold mt-6 mb-2 text-neutral-800">Example Bot Logic (Python)</h4>
                 <CodeBlock language="python" code={welcomeFlowCode} />
               </FeatureCard>
